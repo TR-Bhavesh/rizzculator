@@ -16,11 +16,13 @@ import ScoreBreakdown from './ScoreBreakdown';
 import Leaderboard from './Leaderboard';
 import DMSystem from './DMsystems';
 import UserProfile from './UserProfile';
+import RizzAIAssistant from './RizzAIAssistant';
 
 // Import hooks
 import { useNotifications } from '../hooks/useNotifications';
 import { useUnreadCount } from '../hooks/useRealtimeMessages';
 import { useAutoStatus } from '../hooks/useUserStatus';
+import { useAIContext, useAISuggestions } from '../hooks/useAIContext';
 
 // Import utils
 import { calculateRizzScore, getRankFromScore, getScoreBreakdown, getMotivationalMessage } from '../utils/scoring';
@@ -126,6 +128,8 @@ export default function RizzculatorApp() {
   // Hooks
   const { notifications, removeNotification, success, error: showError, info } = useNotifications();
   const unreadCount = useUnreadCount(currentUser?.uid);
+  const { appContext, refreshContext } = useAIContext(currentUser, leaderboardData);
+  const suggestions = useAISuggestions(currentUser, appContext);
   useAutoStatus(currentUser?.uid);
 
   // Auth listener
@@ -1158,79 +1162,12 @@ export default function RizzculatorApp() {
 
       {/* AI Chat Modal */}
       {showChat && (
-        <div className="fixed bottom-4 right-4 w-full sm:w-96 h-[500px] bg-white/10 backdrop-blur-xl rounded-3xl border border-white/20 flex flex-col shadow-2xl z-50 mx-4 sm:mx-0">
-          <div className="p-4 border-b border-white/20">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-bold flex items-center gap-2">
-                <Bot className="w-5 h-5 text-yellow-400" />
-                Rizzculator AI Chat
-              </h3>
-              <button onClick={() => setShowChat(false)} className="bg-white/10 hover:bg-white/20 p-1 rounded-lg">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-gray-400">Powered by Groq AI 🚀</p>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {messages.length === 0 && (
-              <div className="text-center text-gray-400 text-sm mt-8">
-                <Bot className="w-12 h-12 mx-auto mb-2 opacity-50 text-yellow-400" />
-                <p>Chat with Rizzculator AI!</p>
-                <p className="text-xs mt-1">Get roasted, get advice 🔥</p>
-              </div>
-            )}
-
-            {messages.map((msg) => (
-              <div key={msg.id} className={`flex ${msg.isUser ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[80%] rounded-2xl px-4 py-2 ${
-                  msg.isUser ? 'bg-gradient-to-r from-pink-500 to-purple-600' : 'bg-white/20 border border-white/10'
-                }`}>
-                  {!msg.isUser && <p className="text-xs text-yellow-400 mb-1 flex items-center gap-1"><Sparkles className="w-3 h-3" />{msg.sender}</p>}
-                  <p className="text-sm">{msg.text}</p>
-                </div>
-              </div>
-            ))}
-            
-            {aiThinking && (
-              <div className="flex justify-start">
-                <div className="bg-white/20 border border-white/10 rounded-2xl px-4 py-2">
-                  <div className="flex items-center gap-2">
-                    <div className="flex gap-1">
-                      <div className="w-2 h-2 bg-yellow-400 rounded-full animate-bounce"></div>
-                      <div className="w-2 h-2 bg-yellow-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
-                      <div className="w-2 h-2 bg-yellow-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
-                    </div>
-                    <span className="text-xs text-gray-400">AI thinking...</span>
-                  </div>
-                </div>
-              </div>
-            )}
-            
-            <div ref={chatEndRef} />
-          </div>
-
-          <div className="p-4 border-t border-white/20">
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={messageInput}
-                onChange={(e) => setMessageInput(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && !aiThinking && sendMessage()}
-                placeholder="Ask me anything..."
-                className="flex-1 bg-white/10 border border-white/20 rounded-xl px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500"
-              />
-              <button
-                onClick={sendMessage}
-                disabled={aiThinking || !messageInput.trim()}
-                className="bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 p-2 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Send className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+  <RizzAIAssistant
+    currentUser={currentUser}
+    appContext={appContext}
+    onClose={() => setShowChat(false)}
+  />
+)}
     </div>
   );
 }
